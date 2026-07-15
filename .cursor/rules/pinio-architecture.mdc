@@ -1,0 +1,149 @@
+---
+description: Pinio monorepo architectuur — Bun workspace, Hono microservices, React micro-frontends, Drizzle
+alwaysApply: true
+---
+
+# Pinio — Projectconventies
+
+## Monorepo (Bun workspace)
+
+- Gebruik een **Bun workspace** als monorepo.
+- Structuur:
+
+```
+apps/
+  shell/            # Host-app: shell, routing, auth, layout
+  <module>/         # Micro-frontend per productmodule (bijv. surveys, distribution)
+services/
+  <naam>/           # Hono microservice
+packages/
+  <naam>-sdk/       # SDK package voor een microservice
+  ui/               # Gedeelde shadcn component library
+  db/               # Gedeelde Drizzle utilities (optioneel)
+```
+
+- Elke package heeft een eigen `package.json` met `name`, `exports` en `scripts`.
+- Deel alleen code via expliciete workspace-packages; geen cross-imports tussen services.
+
+## Microservices (Hono)
+
+- Elke microservice is een **Hono** app in `services/<naam>/`.
+- Gebruik **`@hono/zod-validator`** voor validatie van `param`, `query` en `json` body.
+- Zod-schema's **inline** in de route-definitie; niet apart extraheren.
+- Routes zijn pure functies; businesslogica in aparte modules, niet in route-handlers.
+
+```typescript
+import { Hono } from "hono";
+import { zValidator } from "@hono/zod-validator";
+import { z } from "zod";
+
+export function createUserRoutes() {
+  const app = new Hono();
+
+  app.get(
+    "/:id",
+
+    zValidator("param", z.object({ id: z.string().uuid() })),
+
+    async (c) => {
+      const { id } = c.req.valid("param");
+      return c.json(await getUserById(id));
+    },
+  );
+
+  app.post(
+    "/",
+
+    zValidator("json", z.object({ name: z.string().min(1) })),
+
+    async (c) => {
+      const body = c.req.valid("json");
+      return c.json(await createUser(body), 201);
+    },
+  );
+
+  return app;
+}
+```
+
+## SDK packages
+
+- Voor elke microservice een bijbehorende SDK in `packages/<naam>-sdk/`.
+- De SDK exporteert een typed client met functies per endpoint.
+
+```typescript
+export function createUsersClient(baseUrl: string) {
+  return {
+    getById: (id: string) => fetchJson(`${baseUrl}/users/${id}`),
+    create: (data: CreateUserInput) => fetchJson(`${baseUrl}/users`, { method: "POST", body: JSON.stringify(data) }),
+  };
+}
+```
+
+- Types komen uit gedeelde Zod-schemas of inferred types (`z.infer<typeof schema>`).
+- De SDK is de enige manier waarop apps en andere services met een microservice praten.
+
+## Micro-frontends
+
+Pinio gebruikt een **micro-frontend**-architectuur: elke productmodule krijgt een eigen React-app in `apps/`, samengebracht door een centrale **shell** (host-app).
+
+### Shell vs. module-apps
+
+- **`apps/shell/`** — host-app met routing, authenticatie, layout en navigatie. Laadt module-apps dynamisch op basis van actieve modules voor de organisatie.
+- **`apps/<module>/`** — zelfstandige micro-frontend per productmodule (bijv. `surveys`, `respondents`, `distribution`). Basismodules en extra modules volgen dezelfde structuur; extra modules worden alleen geladen als ze feature-gated actief zijn.
+
+### Integratie
+
+- Gebruik **Module Federation** (Vite) om module-apps als remote te exposen en in de shell te laden.
+- De shell bepaalt welke remotes geladen worden; module-apps mogen niet aannemen dat andere modules altijd aanwezig zijn.
+- Gedeelde dependencies (React, router, UI) als **singleton shared modules** configureren zodat er één instantie in de browser draait.
+- Geen directe imports tussen micro-frontends. Communicatie via shell-contracten (events, gedeelde context) of via backend/SDK — nooit via cross-app source imports.
+
+### Frontend (React + shadcn)
+
+- Alle apps in `apps/` gebruiken **React** met function components en hooks.
+- UI-componenten komen uit een gedeelde **`packages/ui`** library gebaseerd op **shadcn/ui**.
+- Importeer shadcn-componenten via `@pinio/ui` (of vergelijkbare workspace-naam); dupliceer geen componenten in apps.
+- Data-fetching via SDK-clients, niet via directe `fetch` naar microservices.
+- Module-specifieke UI en state blijven binnen de eigen micro-frontend; alleen generieke concerns (auth, thema, navigatie) horen in de shell of gedeelde packages.
+
+## Database (PostgreSQL + Drizzle)
+
+- Alle databases zijn **PostgreSQL**.
+- Gebruik **Drizzle ORM** met een **code-first** aanpak: schema's in TypeScript, migraties via `drizzle-kit`.
+- Schema's leven bij de service die eigenaar is van de data (`services/<naam>/src/db/schema.ts`).
+- Geen raw SQL tenzij Drizzle het niet kan; geen andere ORM's.
+
+```typescript
+import { pgTable, uuid, text, timestamp } from "drizzle-orm/pg-core";
+
+export const users = pgTable("users", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  name: text("name").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+```
+
+## Programmeerstijl
+
+- Schrijf eigen code bij voorkeur met functies, factories en plain objects — geen classes.
+- Volg de API van packages en frameworks; als die classes vereisen, gebruik die dan gewoon.
+- Types via `type` en `interface`; inference waar mogelijk.
+- Async/await; geen callback chains.
+- Foutafhandeling via typed errors of `Result`-patronen, geen lege catch-blocks.
+
+## Nieuwe microservice checklist
+
+1. `services/<naam>/` — Hono app met inline Zod-validatie
+2. `packages/<naam>-sdk/` — typed client
+3. Drizzle schema + migraties in de service
+4. Workspace entry in root `package.json`
+5. SDK gebruiken in apps, nooit directe service-calls
+
+## Nieuwe micro-frontend checklist
+
+1. `apps/<module>/` — React-app met Module Federation remote-config
+2. Remote registreren in `apps/shell/` (alleen laden als module actief is)
+3. SDK-client(s) gebruiken voor data; geen directe service-calls
+4. UI-componenten uit `@pinio/ui`; geen duplicatie van gedeelde componenten
+5. Workspace entry in root `package.json`

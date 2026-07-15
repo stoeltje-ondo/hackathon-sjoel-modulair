@@ -1,0 +1,13 @@
+{
+  "name": "pinio",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "bun run --filter @pinio/shell dev",
+    "dev:clean": "rm -rf apps/shell/node_modules/.vite && bun run dev",
+    "build": "bun run --filter '*' build"
+  }
+}

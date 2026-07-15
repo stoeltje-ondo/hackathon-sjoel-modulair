@@ -1,0 +1,13 @@
+@import "tailwindcss";
+@import "@pinio/ui/globals.css";
+
+@source "./**/*.{ts,tsx}";
+@source "../../../packages/ui/src/**/*.{ts,tsx}";
+@source "../../../packages/shared/src/**/*.{ts,tsx}";
+@source "../../../packages/app-context/src/**/*.{ts,tsx}";
+@source "../../research/src/**/*.{ts,tsx}";
+@source "../../organization/src/**/*.{ts,tsx}";
+@source "../../distribution/src/**/*.{ts,tsx}";
+@source "../../dashboards/src/**/*.{ts,tsx}";
+@source "../../publications/src/**/*.{ts,tsx}";
+@source "../../exports/src/**/*.{ts,tsx}";

@@ -1,0 +1,42 @@
+---
+description: Pinio productcontext — modulaire onderzoeks-tool, modules en domein
+alwaysApply: true
+---
+
+# Pinio
+
+Pinio is een modulaire onderzoeks-tool. Organisaties kunnen modules aan- of uitzetten afhankelijk van hun behoeften en abonnement.
+
+## Basis modules (altijd actief)
+
+- **Auth** — authenticatie en autorisatie
+- **Vragenlijsten beheer** — vragenlijsten aanmaken en beheren (inclusief delen via link)
+- **Distributie** — vragenlijst delen via anonieme deellink (onder Onderzoeken)
+- **Respondenten inzien** — respondenten en hun antwoorden bekijken
+- **Modules beheren** — modules aan/uit zetten en prijzen instellen
+
+## Extra modules (optioneel)
+
+- **SMS & WhatsApp** — berichten versturen via SMS en WhatsApp in automatisering-regels
+- **Dashboards** — dashboards samenstellen uit onderzoeksdata
+- **Publiceren** — onderzoeksresultaten publiek delen via link, embed of dashboard
+- **Exports** — responses exporteren als CSV of Excel, dashboards als PDF (geen aparte pagina; exportknoppen in context)
+- **Automatiseringen** — schakelt trajecten in bij aanmaken. E-mail is standaard beschikbaar; SMS en WhatsApp vereisen de SMS & WhatsApp-module. Type is vast na aanmaken; omzetten vereist later een aparte converter.
+
+## Domeinbegrippen
+
+- **Module** — een functioneel onderdeel dat apart aan/uit gezet kan worden
+- **Vragenlijst** — het onderzoeksformulier dat respondenten invullen; een onderzoek kan meerdere vragenlijsten hebben
+- **Deelnemer** — iemand die via een traject wordt uitgenodigd en door meerdere stappen loopt
+- **Respondent** — iemand die een vragenlijst invult (anoniem via deellink of gekoppeld aan een deelnemer)
+- **Simpel onderzoek** — één vragenlijst, verzamelen via deellink; gekozen bij aanmaken
+- **Traject** — geautomatiseerd onderzoek met een flow builder: startpunten (links met metadata, contactenlijst) → acties → opvolging; gekozen bij aanmaken
+- **Startpunt** — ingang van een traject (link of upload); metadata wordt overgenomen op deelnemer/respondent
+- **Organisatie** — de klant die Pinio gebruikt en modules afneemt
+
+## Richtlijnen bij implementatie
+
+- Houd rekening met modulariteit: features horen bij een specifieke module en mogen niet hard-coded zijn alsof ze altijd beschikbaar zijn.
+- Basis modules zijn altijd beschikbaar; extra modules moeten feature-gated zijn.
+- **E-mail is basis**: uitnodigingen per e-mail zijn standaard beschikbaar in trajecten. SMS en WhatsApp zijn feature-gated via de SMS & WhatsApp-module.
+- De modules-beheer module bepaalt welke extra modules actief zijn en wat ze kosten.
